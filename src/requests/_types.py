@@ -75,8 +75,8 @@ if TYPE_CHECKING:
         better way to represent the requirement.
         """
 
-        url: str  # type: ignore[reportIncompatibleVariableOverride]
-        method: str  # type: ignore[reportIncompatibleVariableOverride]
+        url: str  # pyright: ignore[reportIncompatibleVariableOverride]
+        method: str  # pyright: ignore[reportIncompatibleVariableOverride]
 
     # Type aliases for core API concepts (ordered by request() signature)
     UriType: TypeAlias = str | bytes
