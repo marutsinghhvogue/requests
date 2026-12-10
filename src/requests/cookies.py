@@ -188,7 +188,7 @@ class CookieConflictError(RuntimeError):
     """
 
 
-class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ignore[misc]
+class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ignore[misc, unused-ignore]
     """Compatibility class; is a http.cookiejar.CookieJar, but exposes a dict
     interface.
 
@@ -238,7 +238,7 @@ class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ig
             remove_cookie_by_name(
                 self, name, domain=kwargs.get("domain"), path=kwargs.get("path")
             )
-            return
+            return None
 
         if isinstance(value, Morsel):
             c = morsel_to_cookie(value)
@@ -323,7 +323,7 @@ class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ig
         """
         domains: list[str] = []
         for cookie in iter(self):
-            if cookie.domain is not None and cookie.domain in domains:  # type: ignore[reportUnnecessaryComparison]  # defensive check
+            if cookie.domain is not None and cookie.domain in domains:  # pyright: ignore[reportUnnecessaryComparison]  # defensive check
                 return True
             domains.append(cookie.domain)
         return False  # there is only one domain in jar
@@ -476,13 +476,14 @@ class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ig
         return self._policy
 
 
-def _copy_cookie_jar(jar: CookieJar | None) -> CookieJar | None:  # type: ignore[reportUnusedFunction]  # cross-module usage in models.py
+def _copy_cookie_jar(jar: CookieJar | None) -> CookieJar | None:  # pyright: ignore[reportUnusedFunction]  # cross-module usage in models.py
     if jar is None:
         return None
 
     if copy_method := getattr(jar, "copy", None):
         # We're dealing with an instance of RequestsCookieJar
-        return copy_method()
+        copied: CookieJar = copy_method()
+        return copied
     # We're dealing with a generic CookieJar instance
     new_jar = copy.copy(jar)
     new_jar.clear()
