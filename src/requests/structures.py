@@ -79,7 +79,7 @@ class CaseInsensitiveDict(MutableMapping[str, _VT], Generic[_VT]):
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Mapping):
-            other_dict: CaseInsensitiveDict[Any] = CaseInsensitiveDict(other)  # type: ignore[reportUnknownArgumentType]
+            other_dict: CaseInsensitiveDict[Any] = CaseInsensitiveDict(other)  # pyright: ignore[reportUnknownArgumentType]
         else:
             return NotImplemented
         # Compare insensitively
@@ -109,7 +109,8 @@ class LookupDict(dict[str, _VT]):
         # We need this for type checkers to infer typing
         # on attribute access with status_codes.py
         if key in self.__dict__:
-            return self.__dict__[key]
+            value: _VT | None = self.__dict__[key]
+            return value
         else:
             raise AttributeError(
                 f"'{type(self).__name__}' object has no attribute '{key}'"
