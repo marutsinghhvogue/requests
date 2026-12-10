@@ -86,9 +86,11 @@ from collections import OrderedDict as OrderedDict
 from collections.abc import Callable as Callable
 from collections.abc import Mapping as Mapping
 from collections.abc import MutableMapping as MutableMapping
-from http import cookiejar as cookielib
+from http import cookiejar as _cookiejar
 from http.cookies import Morsel as Morsel
 from io import StringIO as StringIO
+
+cookielib = _cookiejar
 
 # --------------
 # Legacy Imports
