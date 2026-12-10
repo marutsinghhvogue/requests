@@ -18,6 +18,8 @@ from urllib3.util import Timeout as Urllib3Timeout
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ProtocolError
+
 from requests.auth import HTTPDigestAuth, _basic_auth_str
 from requests.compat import (
     JSONDecodeError,
@@ -762,6 +764,37 @@ class TestRequests:
             r = s.get(url)
             assert r.status_code == 200
 
+    def test_digest_auth_non_latin_credentials(self):
+        """Non-latin-1 credentials must yield a header http.client can send (#6102)."""
+        auth = HTTPDigestAuth("用户", "пароль")
+        auth.init_per_thread_state()
+        auth._thread_local.chal = {"realm": "r", "nonce": "n", "qop": "auth"}
+        header = auth.build_digest_header("GET", "http://example.com/")
+        # http.client encodes header values as latin-1
+        raw = header.encode("latin-1")
+        assert "用户".encode() in raw
+
+    def test_content_read_error_is_remembered(self):
+        """A failed content read must not turn into empty content later (#4965)."""
+
+        class BrokenRaw:
+            failed = False
+
+            def stream(self, chunk_size, decode_content=True):
+                # Like a real urllib3 response: errors once, then looks drained.
+                if not self.failed:
+                    self.failed = True
+                    raise ProtocolError("connection broken")
+                return iter(())
+
+        r = requests.Response()
+        r.status_code = 200
+        r.raw = BrokenRaw()
+        with pytest.raises(ChunkedEncodingError):
+            r.content
+        with pytest.raises(ChunkedEncodingError):
+            r.content
+
     def test_DIGEST_AUTH_RETURNS_COOKIE(self, httpbin):
         for authtype in self.digest_auth_algo:
             url = httpbin("digest-auth", "auth", "user", "pass", authtype)
@@ -1022,6 +1055,45 @@ class TestRequests:
                 url=httpbin("get"), proxies={}, stream=False, verify=True, cert=None
             )
         assert settings["verify"] == expected
+
+    def test_session_verify_false_beats_env_bundle(self, httpbin):
+        """Session.verify=False wins over REQUESTS_CA_BUNDLE (#3829)."""
+        s = requests.Session()
+        s.verify = False
+        env = {"REQUESTS_CA_BUNDLE": "/some/path", "CURL_CA_BUNDLE": "/curl/path"}
+        with mock.patch("os.environ", env):
+            settings = s.merge_environment_settings(
+                url=httpbin("get"), proxies={}, stream=False, verify=None, cert=None
+            )
+        assert settings["verify"] is False
+
+    def test_rebuild_proxies_honors_no_proxy_on_redirect(self):
+        """Redirects to a no_proxy host must not use the proxy (#3296)."""
+        s = requests.Session()
+        proxies = {"http": "http://proxy:3128", "no_proxy": "b.example.com"}
+        prep = requests.Request("GET", "http://b.example.com/x").prepare()
+        new = s.rebuild_proxies(prep, proxies)
+        assert "http" not in new
+        other = requests.Request("GET", "http://a.example.com/x").prepare()
+        assert s.rebuild_proxies(other, proxies)["http"] == "http://proxy:3128"
+
+    def test_rebuild_proxies_honors_env_no_proxy_on_redirect(self, monkeypatch):
+        monkeypatch.setenv("NO_PROXY", "b.example.com")
+        monkeypatch.setenv("no_proxy", "b.example.com")
+        s = requests.Session()
+        prep = requests.Request("GET", "http://b.example.com/x").prepare()
+        assert "http" not in s.rebuild_proxies(prep, {"http": "http://proxy:3128"})
+
+    def test_cookie_value_none_is_omitted(self):
+        """A None cookie value at method level sends no cookie (#2716)."""
+        req = requests.Request(
+            "GET", "http://example.com", cookies={"a": "1", "b": None}
+        ).prepare()
+        assert req.headers["Cookie"] == "a=1"
+        req = requests.Request(
+            "GET", "http://example.com", cookies={"b": None}
+        ).prepare()
+        assert "Cookie" not in req.headers
 
     def test_http_with_certificate(self, httpbin):
         r = requests.get(httpbin(), cert=".")

@@ -218,7 +218,13 @@ class HTTPDigestAuth(AuthBase):
         if p_parsed.query:
             path += f"?{p_parsed.query}"
 
-        A1 = f"{self.username}:{realm}:{self.password}"
+        username_s = self.username
+        if isinstance(username_s, bytes):
+            username_s = username_s.decode("utf-8")
+        password_s = self.password
+        if isinstance(password_s, bytes):
+            password_s = password_s.decode("utf-8")
+        A1 = f"{username_s}:{realm}:{password_s}"
         A2 = f"{method}:{path}"
 
         HA1 = hash_utf8(A1)
@@ -249,9 +255,17 @@ class HTTPDigestAuth(AuthBase):
 
         self._thread_local.last_nonce = nonce
 
+        # http.client encodes header values as latin-1, so non-latin-1
+        # credentials must be sent as their UTF-8 bytes (RFC 7616 s3.4)
+        # smuggled through a latin-1 decoded str.
+        username = self.username
+        if isinstance(username, str):
+            username = username.encode("utf-8")
+        username = username.decode("latin1")
+
         # XXX should the partial digests be encoded too?
         base = (
-            f'username="{self.username}", realm="{realm}", nonce="{nonce}", '
+            f'username="{username}", realm="{realm}", nonce="{nonce}", '
             f'uri="{path}", response="{respdig}"'
         )
         if opaque:
