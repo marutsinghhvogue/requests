@@ -46,11 +46,13 @@ import urllib3
 
 from .exceptions import RequestsDependencyWarning
 
+charset_normalizer_version: str | None
 try:
     from charset_normalizer import __version__ as charset_normalizer_version
 except ImportError:
     charset_normalizer_version = None
 
+chardet_version: str | None
 try:
     from chardet import __version__ as chardet_version
 except ImportError:
@@ -70,8 +72,8 @@ def check_compatibility(
         urllib3_version_list.append("0")
 
     # Check urllib3 for compatibility.
-    major, minor, patch = urllib3_version_list  # noqa: F811
-    major, minor, patch = int(major), int(minor), int(patch)
+    major_s, minor_s, patch_s = urllib3_version_list
+    major, minor, patch = int(major_s), int(minor_s), int(patch_s)
     # urllib3 >= 1.21.1
     assert major >= 1
     if major == 1:
@@ -79,13 +81,13 @@ def check_compatibility(
 
     # Check charset_normalizer for compatibility.
     if chardet_version:
-        major, minor, patch = chardet_version.split(".")[:3]
-        major, minor, patch = int(major), int(minor), int(patch)
+        major_s, minor_s, patch_s = chardet_version.split(".")[:3]
+        major, minor, patch = int(major_s), int(minor_s), int(patch_s)
         # chardet_version >= 3.0.2, < 8.0.0
         assert (3, 0, 2) <= (major, minor, patch) < (8, 0, 0)
     elif charset_normalizer_version:
-        major, minor, patch = charset_normalizer_version.split(".")[:3]
-        major, minor, patch = int(major), int(minor), int(patch)
+        major_s, minor_s, patch_s = charset_normalizer_version.split(".")[:3]
+        major, minor, patch = int(major_s), int(minor_s), int(patch_s)
         # charset_normalizer >= 2.0.0 < 4.0.0
         assert (2, 0, 0) <= (major, minor, patch) < (4, 0, 0)
     else:
@@ -111,13 +113,13 @@ def _check_cryptography(cryptography_version: str) -> None:
 # Check imported dependencies for compatibility.
 try:
     check_compatibility(
-        urllib3.__version__,
+        urllib3.__version__,  # type: ignore[attr-defined, unused-ignore]
         chardet_version,
         charset_normalizer_version,
     )
 except (AssertionError, ValueError):
     warnings.warn(
-        f"urllib3 ({urllib3.__version__}) or chardet "
+        f"urllib3 ({urllib3.__version__}) or chardet "  # type: ignore[attr-defined, unused-ignore]
         f"({chardet_version})/charset_normalizer ({charset_normalizer_version}) "
         "doesn't match a supported version!",
         RequestsDependencyWarning,
@@ -130,7 +132,7 @@ try:
     try:
         import ssl
     except ImportError:
-        ssl = None
+        ssl = None  # type: ignore[assignment, unused-ignore]
 
     if not getattr(ssl, "HAS_SNI", False):
         from urllib3.contrib import pyopenssl
