@@ -106,7 +106,7 @@ _codes = {
 codes: LookupDict[int] = LookupDict(name="status_codes")
 
 
-def _init():
+def _init() -> None:
     for code, titles in _codes.items():
         for title in titles:
             setattr(codes, title, code)

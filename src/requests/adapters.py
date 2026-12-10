@@ -60,10 +60,12 @@ from .utils import (
 )
 
 try:
-    from urllib3.contrib.socks import SOCKSProxyManager  # type: ignore[assignment]
+    from urllib3.contrib.socks import SOCKSProxyManager  # type: ignore[assignment, unused-ignore]
 except ImportError:
 
-    def SOCKSProxyManager(*args: Any, **kwargs: Any) -> None:
+    def SOCKSProxyManager(  # type: ignore[no-redef, unused-ignore]
+        *args: Any, **kwargs: Any
+    ) -> None:
         raise InvalidSchema("Missing dependencies for SOCKS support.")
 
 
@@ -498,7 +500,7 @@ class HTTPAdapter(BaseAdapter):
                     "and could be missing the host."
                 )
             proxy_manager = self.proxy_manager_for(proxy)
-            conn = proxy_manager.connection_from_host(
+            conn: HTTPConnectionPool = proxy_manager.connection_from_host(
                 **host_params, pool_kwargs=pool_kwargs
             )
         else:
@@ -543,7 +545,7 @@ class HTTPAdapter(BaseAdapter):
                     "and could be missing the host."
                 )
             proxy_manager = self.proxy_manager_for(proxy)
-            conn = proxy_manager.connection_from_url(url)
+            conn: HTTPConnectionPool = proxy_manager.connection_from_url(url)
         else:
             # Only scheme should be lower case
             parsed = urlparse(url)

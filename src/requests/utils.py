@@ -51,7 +51,7 @@ from .compat import (
     integer_types,
     is_urllib3_1,
     proxy_bypass,
-    proxy_bypass_environment,  # type: ignore[attr-defined]  # https://github.com/python/cpython/issues/145331
+    proxy_bypass_environment,
     quote,
     str,
     unquote,
@@ -238,7 +238,7 @@ def get_netrc_auth(
 
     netrc_file = os.environ.get("NETRC")
     if netrc_file is not None:
-        netrc_locations = (netrc_file,)
+        netrc_locations: Iterable[str] = (netrc_file,)
     else:
         netrc_locations = (f"~/{f}" for f in NETRC_FILES)
 
@@ -255,13 +255,13 @@ def get_netrc_auth(
 
         # Abort early if there isn't one.
         if netrc_path is None:
-            return
+            return None
 
         ri = urlparse(url)
         host = ri.hostname
 
         if host is None:
-            return
+            return None
 
         try:
             _netrc = netrc(netrc_path).authenticators(host)
@@ -279,12 +279,15 @@ def get_netrc_auth(
     except (ImportError, AttributeError):
         pass
 
+    return None
+
 
 def guess_filename(obj: Any) -> str | None:
     """Tries to guess the filename of the given object."""
     name = getattr(obj, "name", None)
     if name and isinstance(name, (str, bytes)) and name[0] != "<" and name[-1] != ">":
         return os.path.basename(name)  # type: ignore[return-value]  # urllib3 accepts bytes but types str only
+    return None
 
 
 def extract_zipped_paths(path: str) -> str:
@@ -544,7 +547,7 @@ def get_encodings_from_content(content: str) -> list[str]:
     )
 
 
-def _parse_content_type_header(header: str) -> tuple[str, dict[str, Any]]:
+def _parse_content_type_header(header: str) -> tuple[str, dict[str, str]]:
     """Returns content type and parameters from given header.
 
     :param header: string
@@ -554,7 +557,7 @@ def _parse_content_type_header(header: str) -> tuple[str, dict[str, Any]]:
 
     tokens = header.split(";")
     content_type, params = tokens[0].strip(), tokens[1:]
-    params_dict: dict[str, str | bool] = {}
+    params_dict: dict[str, str] = {}
     strip_chars = "\"' "
 
     for param in params:
@@ -589,6 +592,8 @@ def get_encoding_from_headers(headers: CaseInsensitiveDict[str]) -> str | None:
     if "application/json" in content_type:
         # Assume UTF-8 based on RFC 4627: https://www.ietf.org/rfc/rfc4627.txt since the charset was unset
         return "utf-8"
+
+    return None
 
 
 def stream_decode_response_unicode(
@@ -650,7 +655,7 @@ def get_unicode_from_response(r: Response) -> str | bytes | None:
         ),
         DeprecationWarning,
     )
-    if r.content is None:  # type: ignore[reportUnnecessaryComparison]
+    if r.content is None:  # pyright: ignore[reportUnnecessaryComparison]
         return None
 
     tried_encodings: list[str] = []
@@ -731,10 +736,10 @@ def address_in_network(ip: str, net: str) -> bool:
 
     :rtype: bool
     """
-    ipaddr = struct.unpack("=L", socket.inet_aton(ip))[0]
+    ipaddr: int = struct.unpack("=L", socket.inet_aton(ip))[0]
     netaddr, bits = net.split("/")
-    netmask = struct.unpack("=L", socket.inet_aton(dotted_netmask(int(bits))))[0]
-    network = struct.unpack("=L", socket.inet_aton(netaddr))[0] & netmask
+    netmask: int = struct.unpack("=L", socket.inet_aton(dotted_netmask(int(bits))))[0]
+    network: int = struct.unpack("=L", socket.inet_aton(netaddr))[0] & netmask
     return (ipaddr & netmask) == (network & netmask)
 
 
@@ -794,7 +799,7 @@ def set_environ(env_name: str, value: str | None) -> Generator[None, None, None]
     If 'value' is None, do nothing"""
     value_changed = value is not None
     old_value: str | None = None
-    if value_changed:
+    if value is not None:
         old_value = os.environ.get(env_name)
         os.environ[env_name] = value
     try:
@@ -1100,6 +1105,7 @@ def _validate_header_part(
     header_part: str | bytes,
     header_validator_index: int,
 ) -> None:
+    validator: re.Pattern[str] | re.Pattern[bytes]
     if isinstance(header_part, str):
         validator = _HEADER_VALIDATORS_STR[header_validator_index]
     elif isinstance(header_part, bytes):

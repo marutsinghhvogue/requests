@@ -218,7 +218,7 @@ class HTTPDigestAuth(AuthBase):
         if p_parsed.query:
             path += f"?{p_parsed.query}"
 
-        A1 = f"{self.username}:{realm}:{self.password}"
+        A1 = f"{self.username}:{realm}:{self.password}"  # type: ignore[str-bytes-safe]  # preserves legacy formatting
         A2 = f"{method}:{path}"
 
         HA1 = hash_utf8(A1)
@@ -236,7 +236,7 @@ class HTTPDigestAuth(AuthBase):
 
         cnonce = hashlib.sha1(s, usedforsecurity=False).hexdigest()[:16]
         if _algorithm == "MD5-SESS":
-            HA1 = hash_utf8(f"{HA1}:{nonce}:{cnonce}")  # type: ignore[reportConstantRedefinition]  # RFC 2617 terminology
+            HA1 = hash_utf8(f"{HA1}:{nonce}:{cnonce}")  # pyright: ignore[reportConstantRedefinition]  # RFC 2617 terminology
 
         if not qop:
             respdig = KD(HA1, f"{nonce}:{HA2}")
@@ -251,7 +251,7 @@ class HTTPDigestAuth(AuthBase):
 
         # XXX should the partial digests be encoded too?
         base = (
-            f'username="{self.username}", realm="{realm}", nonce="{nonce}", '
+            f'username="{self.username}", realm="{realm}", nonce="{nonce}", '  # type: ignore[str-bytes-safe]  # legacy formatting
             f'uri="{path}", response="{respdig}"'
         )
         if opaque:

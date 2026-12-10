@@ -39,7 +39,10 @@ class InvalidJSONError(RequestException):
     """A JSON error occurred."""
 
 
-class JSONDecodeError(InvalidJSONError, CompatJSONDecodeError):
+class JSONDecodeError(
+    InvalidJSONError,
+    CompatJSONDecodeError,  # type: ignore[misc, unused-ignore]
+):
     """Couldn't decode the text into json"""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -60,7 +63,8 @@ class JSONDecodeError(InvalidJSONError, CompatJSONDecodeError):
         one like the IOError, and the MRO would by default call the
         __reduce__ method from the IOError due to the inheritance order.
         """
-        return CompatJSONDecodeError.__reduce__(self)
+        reduced: tuple[Any, ...] | str = CompatJSONDecodeError.__reduce__(self)
+        return reduced
 
 
 class HTTPError(RequestException):

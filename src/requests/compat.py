@@ -19,7 +19,9 @@ from typing import TYPE_CHECKING
 # -------
 # urllib3
 # -------
-from urllib3 import __version__ as urllib3_version
+from urllib3 import (  # type: ignore[attr-defined, unused-ignore]
+    __version__ as urllib3_version,
+)
 
 # Detect which major version of urllib3 is being used.
 try:
@@ -46,7 +48,7 @@ def _resolve_char_detection() -> ModuleType | None:
 
 
 if TYPE_CHECKING:
-    import chardet
+    import chardet as chardet
 else:
     chardet = _resolve_char_detection()
 
@@ -66,45 +68,51 @@ is_py3 = _ver[0] == 3
 # json/simplejson module import resolution
 has_simplejson = False
 try:
-    import simplejson as json  # type: ignore[import-not-found]
+    import simplejson as json  # type: ignore[import-not-found, import-untyped, unused-ignore]
 
     has_simplejson = True
 except ImportError:
     import json
 
 if has_simplejson:
-    from simplejson import JSONDecodeError  # type: ignore[import-not-found]
+    from simplejson import (  # type: ignore[import-not-found, import-untyped, unused-ignore]
+        JSONDecodeError as JSONDecodeError,
+    )
 else:
-    from json import JSONDecodeError
+    from json import JSONDecodeError as JSONDecodeError
 
 # Keep OrderedDict for backwards compatibility.
-from collections import OrderedDict
-from collections.abc import Callable, Mapping, MutableMapping
-from http import cookiejar as cookielib
-from http.cookies import Morsel
-from io import StringIO
+from collections import OrderedDict as OrderedDict
+from collections.abc import Callable as Callable
+from collections.abc import Mapping as Mapping
+from collections.abc import MutableMapping as MutableMapping
+from http import cookiejar as _cookiejar
+from http.cookies import Morsel as Morsel
+from io import StringIO as StringIO
+
+cookielib = _cookiejar
 
 # --------------
 # Legacy Imports
 # --------------
 from urllib.parse import (
-    quote,
-    quote_plus,
-    unquote,
-    unquote_plus,
-    urldefrag,
-    urlencode,
-    urljoin,
-    urlparse,
-    urlsplit,
-    urlunparse,
+    quote as quote,
+    quote_plus as quote_plus,
+    unquote as unquote,
+    unquote_plus as unquote_plus,
+    urldefrag as urldefrag,
+    urlencode as urlencode,
+    urljoin as urljoin,
+    urlparse as urlparse,
+    urlsplit as urlsplit,
+    urlunparse as urlunparse,
 )
-from urllib.request import (
-    getproxies,
-    getproxies_environment,
-    parse_http_list,
-    proxy_bypass,
-    proxy_bypass_environment,  # type: ignore[attr-defined]  # https://github.com/python/cpython/issues/145331
+from urllib.request import (  # type: ignore[attr-defined, unused-ignore]  # https://github.com/python/cpython/issues/145331
+    getproxies as getproxies,
+    getproxies_environment as getproxies_environment,
+    parse_http_list as parse_http_list,
+    proxy_bypass as proxy_bypass,
+    proxy_bypass_environment as proxy_bypass_environment,
 )
 
 builtin_str = str

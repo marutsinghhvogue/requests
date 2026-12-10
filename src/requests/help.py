@@ -9,30 +9,30 @@ from typing import Any
 import idna
 import urllib3
 
-from . import __version__ as requests_version
+from .__version__ import __version__ as requests_version
 
 try:
     import charset_normalizer
 except ImportError:
-    charset_normalizer = None
+    charset_normalizer = None  # type: ignore[assignment, unused-ignore]
 
 try:
     import chardet
 except ImportError:
-    chardet = None
+    chardet = None  # type: ignore[assignment, unused-ignore]
 
 try:
     from urllib3.contrib import pyopenssl
 except ImportError:
-    pyopenssl = None
-    OpenSSL = None
-    cryptography = None
+    pyopenssl = None  # type: ignore[assignment, unused-ignore]
+    OpenSSL = None  # type: ignore[assignment, unused-ignore]
+    cryptography = None  # type: ignore[assignment, unused-ignore]
 else:
-    import cryptography
-    import OpenSSL
+    import cryptography  # type: ignore[assignment, unused-ignore]
+    import OpenSSL  # type: ignore[import-not-found, no-redef, import-untyped, unused-ignore]
 
 
-def _implementation():
+def _implementation() -> dict[str, str]:
     """Return a dict with the Python implementation and version.
 
     Provide both the name and the version of the Python implementation
@@ -78,8 +78,8 @@ def info() -> dict[str, Any]:
         }
 
     implementation_info = _implementation()
-    urllib3_info = {"version": urllib3.__version__}
-    charset_normalizer_info = {"version": None}
+    urllib3_info = {"version": urllib3.__version__}  # type: ignore[attr-defined, unused-ignore]
+    charset_normalizer_info: dict[str, str | None] = {"version": None}
     chardet_info: dict[str, str | None] = {"version": None}
     if charset_normalizer:
         charset_normalizer_info = {"version": charset_normalizer.__version__}
@@ -103,7 +103,7 @@ def info() -> dict[str, Any]:
     }
 
     system_ssl = ssl.OPENSSL_VERSION_NUMBER
-    system_ssl_info = {"version": f"{system_ssl:x}" if system_ssl is not None else ""}  # type: ignore[reportUnnecessaryComparison]
+    system_ssl_info = {"version": f"{system_ssl:x}" if system_ssl is not None else ""}  # pyright: ignore[reportUnnecessaryComparison]
 
     return {
         "platform": platform_info,
@@ -123,7 +123,7 @@ def info() -> dict[str, Any]:
     }
 
 
-def main():
+def main() -> None:
     """Pretty-print the bug information as JSON."""
     print(json.dumps(info(), sort_keys=True, indent=2))
 
