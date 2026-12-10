@@ -18,6 +18,8 @@ from urllib3.util import Timeout as Urllib3Timeout
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ProtocolError
+
 from requests.auth import HTTPDigestAuth, _basic_auth_str
 from requests.compat import (
     JSONDecodeError,
@@ -771,6 +773,27 @@ class TestRequests:
         # http.client encodes header values as latin-1
         raw = header.encode("latin-1")
         assert "用户".encode() in raw
+
+    def test_content_read_error_is_remembered(self):
+        """A failed content read must not turn into empty content later (#4965)."""
+
+        class BrokenRaw:
+            failed = False
+
+            def stream(self, chunk_size, decode_content=True):
+                # Like a real urllib3 response: errors once, then looks drained.
+                if not self.failed:
+                    self.failed = True
+                    raise ProtocolError("connection broken")
+                return iter(())
+
+        r = requests.Response()
+        r.status_code = 200
+        r.raw = BrokenRaw()
+        with pytest.raises(ChunkedEncodingError):
+            r.content
+        with pytest.raises(ChunkedEncodingError):
+            r.content
 
     def test_DIGEST_AUTH_RETURNS_COOKIE(self, httpbin):
         for authtype in self.digest_auth_algo:

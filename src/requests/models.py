@@ -735,6 +735,7 @@ class Response:
     """
 
     _content: bytes | Literal[False] | None
+    _content_error: Exception | None = None
     _content_consumed: bool
     _next: PreparedRequest | None
     status_code: int
@@ -1036,6 +1037,10 @@ class Response:
         """Content of the response, in bytes."""
 
         if self._content is False:
+            # A previous read failed part way; don't pretend the body is empty.
+            if self._content_error is not None:
+                raise self._content_error
+
             # Read the contents.
             if self._content_consumed:
                 raise RuntimeError("The content for this response was already consumed")
@@ -1043,7 +1048,15 @@ class Response:
             if self.status_code == 0 or self.raw is None:
                 self._content = None
             else:
-                self._content = b"".join(self.iter_content(CONTENT_CHUNK_SIZE)) or b""
+                try:
+                    self._content = (
+                        b"".join(self.iter_content(CONTENT_CHUNK_SIZE)) or b""
+                    )
+                except Exception as e:
+                    # Remember the failure so later accesses raise it again
+                    # instead of silently returning empty content.
+                    self._content_error = e
+                    raise
 
         self._content_consumed = True
         # don't need to release the connection; that's been handled by urllib3
