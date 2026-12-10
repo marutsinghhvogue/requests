@@ -93,8 +93,8 @@ def merge_setting(
     ):
         return request_setting
 
-    merged_setting = dict_class(to_key_val_list(session_setting))  # type: ignore[arg-type]  # isinstance narrows Any to Mapping[Unknown]
-    merged_setting.update(to_key_val_list(request_setting))  # type: ignore[arg-type]
+    merged_setting = dict_class(to_key_val_list(session_setting))  # type: ignore[arg-type, unused-ignore]  # isinstance narrows Any to Mapping[Unknown]
+    merged_setting.update(to_key_val_list(request_setting))  # type: ignore[arg-type, unused-ignore]
 
     # Remove keys that are set to None. Extract keys first to avoid altering
     # the dictionary during iteration.
@@ -121,7 +121,8 @@ def merge_hooks(
     if request_hooks is None or request_hooks.get("response") == []:
         return session_hooks
 
-    return merge_setting(request_hooks, session_hooks, dict_class)
+    merged_hooks: _t.HooksType = merge_setting(request_hooks, session_hooks, dict_class)
+    return merged_hooks
 
 
 class SessionRedirectMixin:
@@ -129,7 +130,9 @@ class SessionRedirectMixin:
     trust_env: bool
     cookies: RequestsCookieJar
 
-    def send(self, request: PreparedRequest, **kwargs: Any) -> Response: ...
+    def send(  # type: ignore[empty-body, unused-ignore]
+        self, request: PreparedRequest, **kwargs: Any
+    ) -> Response: ...
 
     def get_redirect_target(self, resp: Response) -> str | None:
         """Receives a Response. Returns a redirect URI or ``None``"""
@@ -147,8 +150,8 @@ class SessionRedirectMixin:
             # It is more likely to get UTF8 header rather than latin1.
             # This causes incorrect handling of UTF8 encoded location headers.
             # To solve this, we re-encode the location in latin1.
-            location = location.encode("latin1")
-            return to_native_string(location, "utf8")
+            location_bytes = location.encode("latin1")
+            return to_native_string(location_bytes, "utf8")
         return None
 
     def should_strip_auth(self, old_url: str, new_url: str) -> bool:
@@ -200,7 +203,7 @@ class SessionRedirectMixin:
         hist: list[Response] = []  # keep track of history
 
         url = self.get_redirect_target(resp)
-        previous_fragment = urlparse(req.url).fragment
+        previous_fragment = cast(str, urlparse(req.url).fragment)
         while url:
             prepared_request = req.copy()
 
