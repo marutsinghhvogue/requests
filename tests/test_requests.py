@@ -1084,6 +1084,17 @@ class TestRequests:
         prep = requests.Request("GET", "http://b.example.com/x").prepare()
         assert "http" not in s.rebuild_proxies(prep, {"http": "http://proxy:3128"})
 
+    def test_cookie_value_none_is_omitted(self):
+        """A None cookie value at method level sends no cookie (#2716)."""
+        req = requests.Request(
+            "GET", "http://example.com", cookies={"a": "1", "b": None}
+        ).prepare()
+        assert req.headers["Cookie"] == "a=1"
+        req = requests.Request(
+            "GET", "http://example.com", cookies={"b": None}
+        ).prepare()
+        assert "Cookie" not in req.headers
+
     def test_http_with_certificate(self, httpbin):
         r = requests.get(httpbin(), cert=".")
         assert r.status_code == 200
