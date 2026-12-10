@@ -352,6 +352,15 @@ class SessionRedirectMixin:
         scheme = urlparse(prepared_request.url).scheme
         new_proxies = resolve_proxies(prepared_request, proxies, self.trust_env)
 
+        # A redirect target covered by no_proxy must not inherit the proxy
+        # that was used for the previous hop.
+        if self.trust_env and should_bypass_proxies(
+            cast(str, prepared_request.url),
+            (proxies or {}).get("no_proxy"),
+        ):
+            new_proxies.pop(scheme, None)
+            new_proxies.pop("all", None)
+
         if "Proxy-Authorization" in headers:
             del headers["Proxy-Authorization"]
 
@@ -852,7 +861,9 @@ class Session(SessionRedirectMixin):
 
             # Look for requests environment configuration
             # and be compatible with cURL.
-            if verify is True or verify is None:
+            # An explicit verify=False (per-request or on the session) must
+            # not be overridden by the environment.
+            if verify is True or (verify is None and self.verify is True):
                 verify = (
                     os.environ.get("REQUESTS_CA_BUNDLE")
                     or os.environ.get("CURL_CA_BUNDLE")

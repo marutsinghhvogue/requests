@@ -3092,3 +3092,32 @@ def test_json_decode_errors_are_serializable_deserializable():
     )
     deserialized_error = pickle.loads(pickle.dumps(json_decode_error))
     assert repr(json_decode_error) == repr(deserialized_error)
+
+
+def test_verify_false_not_overridden_by_env_ca_bundle(monkeypatch):
+    """#3829: session.verify=False wins over REQUESTS_CA_BUNDLE."""
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", "/some/bundle.pem")
+    s = requests.Session()
+    s.verify = False
+    assert s.merge_environment_settings("https://x", {}, None, None, None)["verify"] is False
+    s2 = requests.Session()
+    assert (
+        s2.merge_environment_settings("https://x", {}, None, None, None)["verify"]
+        == "/some/bundle.pem"
+    )
+
+
+def test_redirect_to_no_proxy_host_strips_proxy(monkeypatch):
+    """#3296: redirect to a no_proxy host drops the proxy."""
+    monkeypatch.setenv("NO_PROXY", "direct.example")
+    s = requests.Session()
+    prep = requests.Request("GET", "http://direct.example/").prepare()
+    out = s.rebuild_proxies(prep, {"http": "http://proxy:3128"})
+    assert "http" not in out
+
+
+def test_cookiejar_from_dict_skips_none():
+    """#2716: None cookie values are ignored, not sent as bare names."""
+    jar = requests.cookies.cookiejar_from_dict({"a": None, "b": "1"})
+    assert jar.get_dict() == {"b": "1"}
+    assert "Cookie" not in requests.Request("GET", "http://x", cookies={"a": None}).prepare().headers
