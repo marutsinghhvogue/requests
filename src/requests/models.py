@@ -48,7 +48,7 @@ from .compat import (
     urlsplit,
     urlunparse,
 )
-from .compat import json as complexjson
+from .compat import json as complexjson  # type: ignore[attr-defined, unused-ignore]
 from .cookies import (
     _copy_cookie_jar,
     cookiejar_from_dict,
@@ -262,11 +262,11 @@ class RequestHooksMixin:
         if event not in self.hooks:
             raise ValueError(f'Unsupported event specified, with event name "{event}"')
 
-        if isinstance(hook, Callable):
+        if callable(hook):
             self.hooks[event].append(hook)
         elif hasattr(hook, "__iter__"):
             self.hooks[event].extend(
-                h for h in hook if isinstance(h, Callable)
+                h for h in hook if callable(h)
             )  # defensive runtime filter
 
     def deregister_hook(self, event: str, hook: _t.HookType) -> bool:
@@ -457,7 +457,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
         p = PreparedRequest()
         p.method = self.method
         p.url = self.url
-        p.headers = self.headers.copy() if self.headers is not None else None  # type: ignore[assignment]
+        p.headers = self.headers.copy() if self.headers is not None else None  # type: ignore[assignment, unused-ignore]
         p._cookies = _copy_cookie_jar(self._cookies)
         p.body = self.body
         p.hooks = self.hooks
@@ -649,7 +649,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
             if content_type and ("content-type" not in self.headers):
                 self.headers["Content-Type"] = content_type
 
-        self.body = body  # type: ignore[assignment]  # body transforms from DataType to BodyType
+        self.body = body  # type: ignore[assignment, unused-ignore]  # body transforms from DataType to BodyType
 
     def prepare_content_length(self, body: _t.BodyType) -> None:
         """Prepare Content-Length header based on request method and body"""
@@ -680,9 +680,10 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
             auth = url_auth if any(url_auth) else None
 
         if auth:
-            if isinstance(auth, tuple) and len(auth) == 2:  # type: ignore[arg-type]  # pyright widens tuple from Callable in AuthType
+            auth_handler: Callable[..., PreparedRequest]
+            if isinstance(auth, tuple) and len(auth) == 2:  # type: ignore[arg-type, unused-ignore]  # pyright widens tuple from Callable in AuthType
                 # special-case basic HTTP auth
-                auth_handler = HTTPBasicAuth(*auth)  # type: ignore[arg-type]  # pyright widens tuple from Callable in AuthType
+                auth_handler = HTTPBasicAuth(*auth)  # type: ignore[arg-type, unused-ignore]  # pyright widens tuple from Callable in AuthType
             else:
                 # TODO: can be fixed by flipping the conditionals
                 auth_handler = cast("Callable[..., PreparedRequest]", auth)
@@ -714,7 +715,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
         else:
             self._cookies = cookiejar_from_dict(cookies)
 
-        cookies_jar = cast("CookieJar", self._cookies)
+        cookies_jar = self._cookies
         cookie_header = get_cookie_header(cookies_jar, self)
         if cookie_header is not None:
             self.headers["Cookie"] = cookie_header
@@ -911,6 +912,10 @@ class Response:
     def iter_content(
         self, chunk_size: int | None = 1, *, decode_unicode: Literal[True]
     ) -> Iterator[str | bytes]: ...
+    @overload
+    def iter_content(
+        self, chunk_size: int | None = 1, decode_unicode: bool = False
+    ) -> Iterator[str | bytes]: ...
     def iter_content(
         self, chunk_size: int | None = 1, decode_unicode: bool = False
     ) -> Iterator[str | bytes]:
@@ -964,6 +969,7 @@ class Response:
                 f"chunk_size must be an int, it is instead a {type(chunk_size)}."
             )
 
+        chunks: Iterator[str | bytes]
         if self._content_consumed:
             # simulate reading small chunks of the content
             content = cast(bytes, self._content)
@@ -1014,10 +1020,10 @@ class Response:
         ):
             if pending is not None:
                 # TODO: remove cast after iter_lines rewrite
-                chunk = cast("str | bytes", pending + chunk)
+                chunk = cast("Any", pending) + chunk
 
             if delimiter:
-                lines = chunk.split(delimiter)  # type: ignore[arg-type]
+                lines = chunk.split(delimiter)  # type: ignore[arg-type, unused-ignore]
             else:
                 lines = chunk.splitlines()
 
