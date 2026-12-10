@@ -12,7 +12,7 @@ Available hooks:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -39,7 +39,7 @@ def dispatch_hook(
     hooks_dict = hooks or {}
     hook_list: Iterable[_t.HookType] | _t.HookType | None = hooks_dict.get(key)
     if hook_list:
-        if isinstance(hook_list, Callable):
+        if callable(hook_list):
             hook_list = [hook_list]
         for hook in hook_list:
             _hook_data = hook(hook_data, **kwargs)
