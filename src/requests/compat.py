@@ -76,10 +76,10 @@ except ImportError:
 
 if has_simplejson:
     from simplejson import (  # type: ignore[import-not-found, import-untyped, unused-ignore]
-        JSONDecodeError,
+        JSONDecodeError as JSONDecodeError,
     )
 else:
-    from json import JSONDecodeError
+    from json import JSONDecodeError as JSONDecodeError
 
 # Keep OrderedDict for backwards compatibility.
 from collections import OrderedDict as OrderedDict
