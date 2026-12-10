@@ -1056,6 +1056,17 @@ class TestRequests:
             )
         assert settings["verify"] == expected
 
+    def test_session_verify_false_beats_env_bundle(self, httpbin):
+        """Session.verify=False wins over REQUESTS_CA_BUNDLE (#3829)."""
+        s = requests.Session()
+        s.verify = False
+        env = {"REQUESTS_CA_BUNDLE": "/some/path", "CURL_CA_BUNDLE": "/curl/path"}
+        with mock.patch("os.environ", env):
+            settings = s.merge_environment_settings(
+                url=httpbin("get"), proxies={}, stream=False, verify=None, cert=None
+            )
+        assert settings["verify"] is False
+
     def test_http_with_certificate(self, httpbin):
         r = requests.get(httpbin(), cert=".")
         assert r.status_code == 200

@@ -852,7 +852,9 @@ class Session(SessionRedirectMixin):
 
             # Look for requests environment configuration
             # and be compatible with cURL.
-            if verify is True or verify is None:
+            # An explicit ``Session.verify = False`` must not be overridden
+            # by the environment when the request doesn't specify verify.
+            if verify is True or (verify is None and self.verify is not False):
                 verify = (
                     os.environ.get("REQUESTS_CA_BUNDLE")
                     or os.environ.get("CURL_CA_BUNDLE")
