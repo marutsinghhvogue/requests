@@ -1067,6 +1067,23 @@ class TestRequests:
             )
         assert settings["verify"] is False
 
+    def test_rebuild_proxies_honors_no_proxy_on_redirect(self):
+        """Redirects to a no_proxy host must not use the proxy (#3296)."""
+        s = requests.Session()
+        proxies = {"http": "http://proxy:3128", "no_proxy": "b.example.com"}
+        prep = requests.Request("GET", "http://b.example.com/x").prepare()
+        new = s.rebuild_proxies(prep, proxies)
+        assert "http" not in new
+        other = requests.Request("GET", "http://a.example.com/x").prepare()
+        assert s.rebuild_proxies(other, proxies)["http"] == "http://proxy:3128"
+
+    def test_rebuild_proxies_honors_env_no_proxy_on_redirect(self, monkeypatch):
+        monkeypatch.setenv("NO_PROXY", "b.example.com")
+        monkeypatch.setenv("no_proxy", "b.example.com")
+        s = requests.Session()
+        prep = requests.Request("GET", "http://b.example.com/x").prepare()
+        assert "http" not in s.rebuild_proxies(prep, {"http": "http://proxy:3128"})
+
     def test_http_with_certificate(self, httpbin):
         r = requests.get(httpbin(), cert=".")
         assert r.status_code == 200

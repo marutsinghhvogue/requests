@@ -352,6 +352,16 @@ class SessionRedirectMixin:
         scheme = urlparse(prepared_request.url).scheme
         new_proxies = resolve_proxies(prepared_request, proxies, self.trust_env)
 
+        # Strip proxies for redirect targets covered by no_proxy, whether it
+        # comes from the proxies mapping or (with trust_env) the environment.
+        no_proxy = (proxies or {}).get("no_proxy")
+        if (self.trust_env or no_proxy) and should_bypass_proxies(
+            cast(str, prepared_request.url), no_proxy=no_proxy
+        ):
+            new_proxies = {
+                k: v for k, v in new_proxies.items() if k == "no_proxy"
+            }
+
         if "Proxy-Authorization" in headers:
             del headers["Proxy-Authorization"]
 
