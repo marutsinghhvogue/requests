@@ -762,6 +762,16 @@ class TestRequests:
             r = s.get(url)
             assert r.status_code == 200
 
+    def test_digest_auth_non_latin_credentials(self):
+        """Non-latin-1 credentials must yield a header http.client can send (#6102)."""
+        auth = HTTPDigestAuth("用户", "пароль")
+        auth.init_per_thread_state()
+        auth._thread_local.chal = {"realm": "r", "nonce": "n", "qop": "auth"}
+        header = auth.build_digest_header("GET", "http://example.com/")
+        # http.client encodes header values as latin-1
+        raw = header.encode("latin-1")
+        assert "用户".encode() in raw
+
     def test_DIGEST_AUTH_RETURNS_COOKIE(self, httpbin):
         for authtype in self.digest_auth_algo:
             url = httpbin("digest-auth", "auth", "user", "pass", authtype)
